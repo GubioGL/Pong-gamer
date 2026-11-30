@@ -3,6 +3,12 @@
 O que mudou em cada commit, em linguagem simples, para quem acompanha o projeto.
 Mais recente em cima. Formato e regras: skill `registrar-atualizacao` (o agente `escriba` mantém este arquivo).
 
+## 2026-11-30 (9ª rodada): agentes quânticos com DQN (registro de resultado negativo)
+
+| Commit | O que mudou | Arquivos principais |
+|---|---|---|
+| (este commit) | Quânticos no protocolo de 21 pontos (semente 1, 500 mil passos): **nenhum aprendeu** (saldo −21,0 a −20,1; aleatório −20,8), com configuração padrão, a ajustada no MLP e a de busca própria (busca incompleta no CV gaussiano, ausente no CV com Kerr). Diagnósticos e CPU x GPU no diário. | `data/`, `docs/DIARIO_OTIMIZACAO.md` |
+
 ## 2026-11-29 (8ª rodada): protocolo comparável à literatura e MLP
 
 | Commit | O que mudou | Arquivos principais |

@@ -1,0 +1,32 @@
+{
+  "seed": 0,
+  "parameters": 166,
+  "model": "CVQNet",
+  "model_config": {
+    "kind": "cv",
+    "n_modes": 6,
+    "n_actions": 3,
+    "layers": 4,
+    "gates": "Gaussian (squeezing, displacement, rotation, beamsplitter)",
+    "readout": "photon-number difference",
+    "hbar": 2.0
+  },
+  "dqn": {
+    "total_steps": 50000,
+    "gamma": 0.95,
+    "lr": 0.000293,
+    "lr_out": 0.0457,
+    "batch_size": 16,
+    "buffer_size": 50000,
+    "warmup": 200,
+    "train_every": 1,
+    "target_update": 500,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 25000,
+    "double_dqn": true,
+    "grad_clip": 1.0,
+    "eval_every": 0,
+    "eval_episodes": 5
+  }
+}

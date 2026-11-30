@@ -1,0 +1,32 @@
+{
+  "seed": 0,
+  "parameters": 90,
+  "model": "QubitQNet",
+  "model_config": {
+    "kind": "vqc",
+    "n_qubits": 6,
+    "n_actions": 3,
+    "layers": 4,
+    "entangle": true,
+    "device": "default.qubit",
+    "diff_method": "backprop"
+  },
+  "dqn": {
+    "total_steps": 50000,
+    "gamma": 0.98,
+    "lr": 0.000737,
+    "lr_out": 0.00229,
+    "batch_size": 128,
+    "buffer_size": 10000,
+    "warmup": 1000,
+    "train_every": 1,
+    "target_update": 50,
+    "eps_start": 1.0,
+    "eps_end": 0.05,
+    "eps_decay_steps": 10000,
+    "double_dqn": true,
+    "grad_clip": 100.0,
+    "eval_every": 0,
+    "eval_episodes": 5
+  }
+}
