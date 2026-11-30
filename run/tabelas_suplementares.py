@@ -6,7 +6,8 @@ Writes paper/supp/*.tex:
     tab_maquina.tex      computer and software of the cost measurement (data/custo/maquina.json)
     tab_ambientes.tex    game settings, read from the environments used in the experiments
     tab_modelos.tex      per-agent architecture, register, initialization, learning rates, parameters
-    tab_dqn.tex          DQN hyperparameters (src/experimentos.py)
+    tab_ppo.tex          PPO hyperparameters (src/experimentos.py)
+    tab_mudancas.tex     what was tried before PPO, 21-point test (data/)
     tab_referencia.tex   scores of rule-based and random policies (data/referencia/baselines.csv)
 """
 
@@ -32,7 +33,7 @@ from dataclasses import replace
 
 import jax
 
-from avaliacao import EVAL_MATCHES, MATCH_MAX_STEPS, match_stats
+from avaliacao import EVAL_MATCHES, FRAME_SKIP, MATCH_MAX_STEPS, bootstrap_ci, match_stats
 from experimentos import AGENTS, CUTOFF, GAMES, LAYERS, make_agent
 from games.pong.env import follow_ball_policy
 from games.snake.env import greedy_policy
@@ -93,7 +94,7 @@ def table_envs():
          f"$\\to${pong.ball_speed_max} ($\\times{pong.ball_speedup}$ per hit)", "1 cell per step"),
         ("bounce", f"angle up to {pong.max_bounce_deg:g}$^\\circ$ depending on hit position", "---"),
         ("opponent", f"rule-based CPU paddle, reacts after {pong.cpu_reaction:.0%} of the width".replace("%", "\\%"), "---"),
-        ("frame rate", "1 step = 1 frame at 60 FPS", "1 step = 1 move"),
+        ("frame rate", f"1 frame at 60 FPS; one decision every {FRAME_SKIP} frames", "1 decision = 1 move"),
     ]
     body = ("\\small\n\\begin{tabular}{L{2.5cm}L{6.2cm}L{6.2cm}}\n\\toprule\n & Pong & Snake \\\\\n\\midrule\n"
             + "".join(f"{a} & {b} & {c} \\\\\n" for a, b, c in rows) + "\\bottomrule\n\\end{tabular}")
@@ -147,23 +148,23 @@ def table_models():
 
 
 # ------------------------------------------------------------------ DQN
-def table_dqn():
-    c = GAMES["pong"]["dqn"]
-    c_snake = GAMES["snake"]["dqn"]
-    differ = ("lr", "total_steps", "eps_decay_steps", "eval_every")      # shown as Pong / Snake
-    assert replace(c, **{k: getattr(c_snake, k) for k in differ}) == c_snake, "new difference between games: update the table"
-    rows = [("algorithm", "Double DQN, Huber loss, Adam" if c.double_dqn else "DQN, Huber loss, Adam"),
-            ("environment steps per run (Pong / Snake)", _pair(sci(c.total_steps), sci(c_snake.total_steps))), ("discount $\\gamma$", c.gamma),
-            ("learning rate (circuit / MLP)", f"{sci(c.lr)} (Pong), {sci(c_snake.lr)} (Snake)"), ("learning rate of $w,b$ (quantum output)", sci(c.lr_out)),
-            ("mini-batch", c.batch_size), ("replay buffer", sci(c.buffer_size)),
-            ("warm-up (random actions)", f"{c.warmup} steps"), ("gradient step", f"every {c.train_every} environment step(s)"),
-            ("target network update", f"every {c.target_update} gradient steps"),
-            ("$\\varepsilon$-greedy", f"{c.eps_start} $\\to$ {c.eps_end}, linear over {_pair(sci(c.eps_decay_steps), sci(c_snake.eps_decay_steps))} steps"),
-            ("gradient clipping", f"global norm {c.grad_clip}"),
-            ("greedy evaluation", f"every {_pair(sci(c.eval_every), sci(c_snake.eval_every))} steps, {c.eval_episodes} fresh episodes (seeds $10\\,000+$)"),
+def table_ppo():
+    c = GAMES["pong"]["ppo"]
+    assert GAMES["snake"]["ppo"] == c, "new difference between games: update the table"
+    rows = [("algorithm", "PPO, clipped surrogate objective, Adam"),
+            ("decisions per run", sci(c.total_steps)), ("parallel games", c.n_envs),
+            ("rollout per game", f"{c.rollout} decisions"), ("epochs per rollout", c.epochs),
+            ("mini-batch", c.minibatch), ("discount $\\gamma$ / GAE $\\lambda$", f"{c.gamma} / {c.lam}"),
+            ("clip range", c.clip), ("entropy coefficient", c.entropy_coef),
+            ("policy learning rate (circuit / MLP)", sci(c.lr)),
+            ("learning rate of $w,b$ (quantum output)", sci(c.lr_out)),
+            ("critic (all agents)", f"MLP $2\\times64$, learning rate {sci(c.critic_lr)}"),
+            ("learning-rate schedule", "linear to 0" if c.anneal else "constant"),
+            ("gradient clipping", f"global norm {c.grad_clip} (policy and critic separately)"),
+            ("greedy evaluation", f"every {sci(c.eval_every)} decisions, {c.eval_episodes} fresh episodes (seeds $10\\,000+$)"),
             ("quantum layers $L$", LAYERS), ("Fock cutoff (CV QNN)", f"{CUTOFF} per mode")]
     body = "\\begin{tabular}{ll}\n\\toprule\n" + "".join(f"{a} & {b} \\\\\n" for a, b in rows) + "\\bottomrule\n\\end{tabular}"
-    write("tab_dqn.tex", body)
+    write("tab_ppo.tex", body)
 
 
 # ------------------------------------------------------------------ reference policies
@@ -215,6 +216,26 @@ def table_protocol():
     write("tab_protocolo.tex", body)
 
 
+# ------------------------------------------------------------------ changes tried, 21-point test
+CHANGES = [("DQN, default settings", "experimentos", 1), ("DQN, tuned settings (base)", "experimentos_ajustado", 1),
+           ("base, $2\\times128$", "ablacao_mlp/net128", 1), ("base, $2\\times256$", "ablacao_mlp/net256", 1),
+           ("base, RMSProp", "ablacao_mlp/rmsprop", 1), ("base, learning-rate decay", "ablacao_mlp/adam_decay", 1),
+           ("base, frame skip 4", "ablacao_mlp/frameskip4", 4), ("PPO, frame skip 4", "ppo_500k", 4)]
+
+
+def table_changes():
+    """MLP, seeds 1-5 in every row so that rows are comparable."""
+    lines = ["\\begin{tabular}{lrrr}", "\\toprule",
+             "MLP training & frame skip & point difference [95\\% CI] & matches won \\\\", "\\midrule"]
+    for label, folder, skip in CHANGES:
+        runs = [json.loads((DATA / folder / "pong" / "mlp" / f"match21_seed_{s}.json").read_text()) for s in range(1, 6)]
+        diffs = [r["point_diff"] for r in runs]
+        lo, hi = bootstrap_ci(diffs)
+        lines.append(f"{label} & {skip} & ${statistics.mean(diffs):+.1f}$ [${lo:+.1f}$, ${hi:+.1f}$] & "
+                     f"{100 * statistics.mean(r['win_rate'] for r in runs):.0f}\\% \\\\")
+    write("tab_mudancas.tex", "\n".join(lines + ["\\bottomrule", "\\end{tabular}"]))
+
+
 # ------------------------------------------------------------------ tuning sweep
 def _last_evals(csv_path, last=6):
     seen = []
@@ -255,7 +276,9 @@ if __name__ == "__main__":
     table_machine()
     table_envs()
     table_models()
-    table_dqn()
+    table_ppo()
+    table_protocol()
     table_tuning()
+    table_changes()
     for r in reference_scores():
         print(r)

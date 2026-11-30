@@ -273,7 +273,7 @@ def fig_params_illustrative():
 
 
 def fig_pipeline():
-    """Schematic (not data): how a game and an agent are connected during DQN training."""
+    """Schematic (not data): how a game and an agent are connected during PPO training."""
     from matplotlib.patches import FancyArrowPatch, FancyBboxPatch
 
     fig, ax = plt.subplots(figsize=(7.0, 3.1))
@@ -293,12 +293,12 @@ def fig_pipeline():
 
     box(1, 26, 17, 16, "Game", "Pong / Snake\nenv.step($a$)\n(pure Python)")
     box(23, 26, 17, 16, "Observation", "$x\\in[-1,1]^n$\nPong $n=6$\nSnake $n=8$")
-    box(45, 26, 25, 16, "Q-network (one of)", "qubit VQC: $R_X(\\lambda x_i)$, $n$ qubits\n"
+    box(45, 26, 25, 16, "Policy (one of)", "qubit VQC: $R_X(\\lambda x_i)$, $n$ qubits\n"
         "CV QNN: $D(x_{2i}+i\\,x_{2i+1})$, $n/2$ modes\nCV Gaussian: $R(\\lambda x_i)$, $n$ modes\nMLP: dense layers",
         fc="#eef5fd", ec=COLOR["mlp"])
-    box(75, 26, 24, 16, "Q-values $\\to$ action", "$Q(x,a)=w_a\\langle O_a\\rangle+b_a$\n"
+    box(75, 26, 24, 16, "Probabilities $\\to$ action", "$z_a=w_a\\langle O_a\\rangle+b_a$\n"
         "$O_a$: $Z Z$, $\\hat x$, $\\hat n-\\hat n$ (or MLP)\n"
-        "$a=\\arg\\max Q$, prob. $1-\\varepsilon$\nrandom $a$, prob. $\\varepsilon$")
+        "$\\pi(a|x)=$ softmax$(z)$\n$a$ drawn from $\\pi$")
     arrow(18.5, 31, 22.5, 31)
     arrow(40.5, 31, 44.5, 31)
     arrow(70.5, 31, 74.5, 31)
@@ -308,10 +308,10 @@ def fig_pipeline():
                                  arrowstyle="-|>", mutation_scale=8, lw=0.9, color=INK2))
     ax.text(48, 13.8, "action a (3 or 4 commands)", ha="center", fontsize=6.2, color=INK2)
 
-    box(1, 1, 30, 9.5, "Replay buffer", "(x, a, r, x', done), 20 000 transitions", fc="#fff7e6", ec=COLOR["cv"])
-    box(36, 1, 30, 9.5, "TD target (target network)", "$y=r+\\gamma\\,Q_{\\rm target}(x',\\arg\\max_{a'}Q(x',a'))$",
+    box(1, 1, 30, 9.5, "Rollout", "128 decisions in each of 8 games", fc="#fff7e6", ec=COLOR["cv"])
+    box(36, 1, 30, 9.5, "Advantages (critic MLP)", "was each action better than expected? (GAE)",
         fc="#fff7e6", ec=COLOR["cv"])
-    box(71, 1, 28, 9.5, "Update (Adam, autodiff)", "loss = Huber$(Q(x,a)-y)$, batch 32", fc="#fff7e6", ec=COLOR["cv"])
+    box(71, 1, 28, 9.5, "PPO update (Adam)", "clipped objective, 4 epochs, batch 256", fc="#fff7e6", ec=COLOR["cv"])
     arrow(9.5, 25.4, 9.5, 11.2, "r, x'", dy=0, ls="--")
     arrow(31.5, 5.7, 35.5, 5.7)
     arrow(66.5, 5.7, 70.5, 5.7)

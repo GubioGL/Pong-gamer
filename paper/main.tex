@@ -44,14 +44,14 @@
 
 \begin{abstract}
 % DRAFT. Orange [brackets] = numbers that will come from data/experimentos/.
-We compare three kinds of function approximators as deep Q-learning agents in two simple games
+We compare three kinds of function approximators as reinforcement learning agents, trained with proximal policy optimization (PPO), in two simple games
 with a few discrete commands: Pong (stay, up, down) and Snake (up, down, left, right).
 The agents are a discrete-variable variational quantum circuit (VQC) on qubits, a continuous-variable
 quantum neural network (CV QNN) with Kerr non-linearities on optical modes, a Gaussian-only CV network
 as an ablation, and classical multilayer perceptrons, one of them with the same number of trainable
 parameters as the VQC.
-All models are defined with PennyLane~\cite{bergholm2018pennylane} and trained by the same Double DQN code, the same
-budget of environment steps and \RES{10} random seeds.
+All models are defined with PennyLane~\cite{bergholm2018pennylane} and trained by the same PPO code, the same
+budget of decisions and \RES{10} random seeds.
 The game states are low dimensional (6 numbers in Pong, 8 in Snake), so each number is
 encoded in one qubit, or two numbers in one optical mode, and the agents are fully quantum except for a
 linear output scale. The CV network is simulated in the Fock basis by \texttt{cvjax}, a small JAX library
@@ -84,12 +84,16 @@ CartPole~\cite{nagy2021photonic} and in latent observation spaces next to qubit
 agents~\cite{nagy2024latent}, but not, to our knowledge, in games.
 We also found no work on quantum agents in Snake.
 
+We train all agents with proximal policy optimization (PPO)~\cite{schulman2017ppo}, in which the model outputs
+the probability of each command. Earlier runs of this project used a deep Q-network (DQN)~\cite{mnih2015dqn},
+in which the model estimates the value of each command (Supplementary Sec.~\ref{supp:changes}).
+
 \paragraph{Contributions.}
 \begin{enumerate}
   \item Two open game environments, Pong and Snake, with small state vectors and 3--4 discrete
         actions, playable by humans and usable by agents (Sec.~\ref{sec:setup}).
   \item A like-for-like comparison of a qubit VQC, a CV QNN with Kerr gates, a Gaussian CV ablation and
-        classical MLPs, all trained by one shared DQN implementation, with parameter-matched baselines
+        classical MLPs, all trained by one shared PPO implementation, with parameter-matched baselines
         and multiple seeds (Secs.~\ref{sec:setup} and~\ref{sec:training}).
   \item \texttt{cvjax}, an open JAX implementation of PennyLane's \texttt{CVNeuralNetLayers} in the Fock
         basis with exact gate matrix elements, verified against PennyLane and The Walrus
@@ -147,18 +151,18 @@ Settings and reference scores of simple rule-based players are in Supplementary 
   \label{fig:games}
 \end{figure}
 
-\paragraph{Agents.} Every agent answers the same question: given the game state, how good is each
-command? It returns one number per command, its estimate of the future reward, and the agent plays the
-command with the largest number. What changes is the model that computes these numbers:
+\paragraph{Agents.} Every agent answers the same question: given the game state, how likely should each
+command be? It returns one number per command, turned into probabilities. What changes is the model that
+computes these numbers:
 \begin{itemize}
   \item \textbf{Qubit circuit (discrete variables).} Each number of the game state sets the rotation angle
         of one qubit; trainable rotations and entangling gates are interleaved with the data, which is
         written again in every layer~\cite{skolik2022gym,perezsalinas2020reuploading}. Measuring pairs of
-        qubits gives one value per command (Fig.~\ref{fig:circuits}a).
+        qubits gives one number per command (Fig.~\ref{fig:circuits}a).
   \item \textbf{Photonic network (continuous variables).} Pairs of numbers displace modes of light from the
         vacuum. Interferometers, squeezers and displacements mix and stretch the modes (the linear part of a
         neural layer), and Kerr gates make the response non-linear (the activation)~\cite{killoran2019cvqnn}.
-        The average position quadrature of each mode gives one value per command (Fig.~\ref{fig:circuits}b).
+        The average position quadrature of each mode gives one number per command (Fig.~\ref{fig:circuits}b).
         This is the architecture of our earlier regression study~\cite{delima2026regression}, extended to
         several modes. To see what the non-linearity adds, we also train a Gaussian version without Kerr gates.
   \item \textbf{Classical networks.} A standard multilayer perceptron, and a small one with as many trainable
@@ -176,40 +180,37 @@ Secs.~\ref{supp:models} and~\ref{supp:cv}.
   {\small (b) photonic network: data encoding $D$ and one layer for Pong (BS beamsplitter, R rotation, S squeezing,
   D displacement, Kerr)}
   \caption{The two quantum models, drawn by PennyLane~\cite{bergholm2018pennylane} from the operations the
-  agents execute. Each measurement on the right gives the value of one command.}
+  agents execute. Each measurement on the right gives the preference for one command.}
   \label{fig:circuits}
 \end{figure}
 
 % =====================================================================================
 \section{Training}\label{sec:training}
 
-The agents learn by playing, with deep Q-learning~\cite{mnih2015dqn,vanhasselt2016double}
+The agents learn by playing, with proximal policy optimization (PPO)~\cite{schulman2017ppo}
 (Fig.~\ref{fig:pipeline}). The same training code is used for every agent; only the model that turns a
-game state into the values of the commands is swapped. This is what makes the comparison fair.
+game state into command probabilities (the policy) is swapped. A small classical network, the critic, is used
+during training only and is the same for every agent. This is what makes the comparison fair.
 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig_fluxo.pdf}
-  \caption{Training loop. The game sends its state, the model (quantum or classical) estimates the value of
-  each command, and the agent plays the best one or, sometimes, a random one. Every move is stored; small
-  random samples of past moves are used to correct the model, comparing its estimate with the reward
-  obtained plus the value of what came next.}
+  \caption{Training loop. The game sends its state, the policy (quantum or classical) gives a probability to
+  each command and one is drawn. After a stretch of play, the critic estimates which moves turned out better
+  than expected, and the policy is changed to make them more likely, in small controlled steps.}
   \label{fig:pipeline}
 \end{figure}
 
-One training run is one agent, one game and one random seed, and repeats four steps:
+One training run is one agent, one game and one random seed, and repeats three steps:
 \begin{enumerate}
-  \item \textbf{Play.} The agent plays the command its model values most. Early in training it often
-        plays at random instead, to explore; this happens less and less as training goes on.
-  \item \textbf{Remember.} The move, the reward and the next state are stored in a memory of recent moves.
-  \item \textbf{Learn.} A small random sample of stored moves is replayed. For each one the model's estimate
-        is compared with a target, the reward received plus the discounted value of the next state, and the
-        parameters are moved to reduce the difference. For the quantum models this means changing gate
-        angles, squeezing, displacement and Kerr strengths, using exact gradients of the simulated circuit.
-  \item \textbf{Stabilize.} The target is computed with a slowly updated copy of the model, so the model does
-        not chase its own changing estimates.
+  \item \textbf{Play.} The agent plays several games at once, drawing each command from its probabilities, so
+        that it keeps exploring. In Pong it chooses a command every 4 frames, as usual for Atari games.
+  \item \textbf{Judge.} For each move, the reward that followed is compared with what the critic expected.
+  \item \textbf{Learn.} Better than expected moves become more likely and worse ones less likely, with a limit
+        on how much the policy may change at once. For the quantum models this means changing gate angles,
+        squeezing, displacement and Kerr strengths, using exact gradients of the simulated circuit.
 \end{enumerate}
-At regular intervals the agent plays fresh games without exploration, and this score measures what it has
+At regular intervals the agent plays fresh games choosing its most likely command, and this score measures what it has
 learned. Each agent is trained with several seeds, and we compare agents by the mean score and its
 confidence interval. After training, each Pong agent plays full 21-point matches, and its mean point
 difference is judged against success levels fixed beforehand, anchored on a random player, a rule-based
@@ -337,7 +338,8 @@ settings used in training, read from the code; Table~\ref{tab:reference} the sco
 \end{table}
 
 \section{Models}\label{supp:models}
-Every model maps $\bm{x}\in[-1,1]^n$ ($n=6$ Pong, 8 Snake) to $Q(\bm x,a)$, one value per action. Quantum
+Every model maps $\bm{x}\in[-1,1]^n$ ($n=6$ Pong, 8 Snake) to one logit $z_a(\bm x)$ per action, with
+policy $\pi(a|\bm x)=\mathrm{softmax}(z)_a$. The formulas below write the logit as $Q(\bm x,a)$. Quantum
 models read one observable per action and rescale it with trainable $w_a,b_a$, because expectation values are
 bounded while returns are not. Table~\ref{tab:models} lists architecture, register, initialization,
 learning rates and parameter counts.
@@ -407,58 +409,67 @@ The Gaussian ablation is simulated exactly in JAX with the mean--covariance form
 \texttt{default.gaussian} ($\sim10^{-7}$).
 
 \section{Training algorithm and hyperparameters}\label{supp:dqn}
-Double DQN~\cite{mnih2015dqn,vanhasselt2016double}, identical for all models (\texttt{src/rl/dqn.py}), with the
-values of Table~\ref{tab:dqn}. At step $t$ the agent takes a random action with probability $\varepsilon_t$ and
-$a_t=\arg\max_a Q_{\bm w}(\bm x_t,a)$ otherwise; the transition $(\bm x_t,a_t,r_t,\bm x_{t+1},d_t)$ enters the replay
-buffer, with $d_t=1$ only for true terminal states. After each step a mini-batch $\mathcal B$ is sampled and
+Proximal policy optimization~\cite{schulman2017ppo}, identical for all models (\texttt{src/rl/ppo.py}), with the
+values of Table~\ref{tab:ppo}. Each iteration collects transitions from parallel games with actions drawn from
+$\pi_{\bm w}$, computes advantages $\hat A_t$ by generalized advantage estimation with a critic $V_{\bm\phi}$
+(a classical MLP, the same for every agent; time-limit truncations are bootstrapped), and maximizes over
+mini-batches
 \begin{equation}
-  y = r + \gamma(1-d)\,Q_{\bm w^-}\!\big(\bm x',\arg\max_{a'}Q_{\bm w}(\bm x',a')\big),\qquad
-  \mathcal L(\bm w)=\frac1{|\mathcal B|}\sum_{\mathcal B}\mathrm{Huber}\big(Q_{\bm w}(\bm x,a)-y\big),
+  \mathbb E\Big[\min\big(\rho_t\hat A_t,\;\mathrm{clip}(\rho_t,1-\epsilon,1+\epsilon)\hat A_t\big)
+  + c_S\,S[\pi_{\bm w}](\bm x_t)\Big],\qquad \rho_t=\frac{\pi_{\bm w}(a_t|\bm x_t)}{\pi_{\rm old}(a_t|\bm x_t)},
 \end{equation}
-with the target parameters $\bm w^-$ copied from $\bm w$ at fixed intervals. Each step evaluates the model
-$3|\mathcal B|$ times (online at $\bm x$ and $\bm x'$, target at $\bm x'$). On the simulators gradients are exact
-(automatic differentiation through the state vector, Fock tensor or covariance matrix); on hardware they would be
-estimated by the parameter-shift rule. The output scale and bias of the quantum models use a larger learning
-rate, following~\cite{skolik2022gym}. \TODO{Decide whether the MLPs' last layer should get the same rate.}
+with entropy bonus $S$; the critic minimizes the squared error to $\hat A_t+V_{\rm old}(\bm x_t)$. On the
+simulators gradients are exact (automatic differentiation through the state vector, Fock tensor or covariance
+matrix); on hardware they would be estimated by the parameter-shift rule. The output scale and bias of the
+quantum models use a larger learning rate, following~\cite{skolik2022gym}.
+\textbf{The PPO settings are common default values and were not tuned for any agent.}
 
 \begin{table}[h]
   \centering
-  \caption{Training hyperparameters (\texttt{src/experimentos.py}); identical for all agents, and for both games
-  except the learning rate.}
-  \label{tab:dqn}
-  \input{supp/tab_dqn.tex}
+  \caption{Training hyperparameters (\texttt{src/experimentos.py}); identical for all agents and both games.}
+  \label{tab:ppo}
+  \input{supp/tab_ppo.tex}
 \end{table}
 
-\paragraph{Choice of the learning rate.} The shared settings were checked with the classical MLP, which is the
-cheapest to train, using 3 seeds and $10^5$ steps (Table~\ref{tab:tuning}; score = mean of the
-last six greedy evaluations of each seed, data in \texttt{data/ajuste/}). In Pong the default learning rate
-($10^{-3}$) gave unstable play, with the greedy score swinging between $-3$ and $+3$ during training, and
-$3\times10^{-4}$ gave a clearly better and steadier result; a slower target network (update every 2000 steps)
-learned too slowly within the budget. The other changes tried (batch size, target update every 250 steps) were
-within the seed-to-seed noise, so only the learning rate was changed. In Snake the difference between
-$10^{-3}$ and $3\times10^{-4}$ was within the noise, so the original value was kept. \textbf{This selection used only the
-classical baseline and may favor it; the learning rates of the quantum models were not tuned.}
-\TODO{Run the same small sweep for the quantum agents, with the same budget.}
+\section{Earlier DQN runs and the changes that followed}\label{supp:changes}
+The first Pong runs used a Double DQN~\cite{mnih2015dqn,vanhasselt2016double} with one decision per frame.
+The MLP learned but was unstable across seeds, and the quantum agents stayed at the random level (1 seed each;
+partly tuned). Table~\ref{tab:changes} gives the changes then tried one at a time on the MLP. Deciding every
+4 frames, the setting used for Atari Pong in~\cite{freinberger2024atari}, had the largest effect, followed by
+learning-rate decay; larger networks and RMSProp did not help. Frame skip and PPO were adopted \emph{after}
+seeing the first results; the success levels of Sec.~\ref{supp:protocol} were not changed. With its untuned
+settings PPO did not do better on the MLP than the tuned DQN with frame skip: 4 of 5 seeds reached $+14$ to
+$+15$ and one did not learn. The MLP learning rate
+had first been chosen in a sweep with $10^5$ steps (Table~\ref{tab:tuning}; one decision per frame).
 
 \begin{table}[h]
   \centering
-  \caption{Sweep of training settings with the MLP (score: mean over seeds of the last six greedy evaluations;
-  individual seeds in parentheses; reference return: random $-2.94$, rule-based $+2.71$ in Pong; $-1.09$ and
+  \caption{MLP in Pong, 5 seeds per row, $5\times10^5$ decisions, 30 matches to 21 points per seed. Rows with
+  frame skip 4 use 4 times more game frames.}
+  \label{tab:changes}
+  \input{supp/tab_mudancas.tex}
+\end{table}
+
+\begin{table}[h]
+  \centering
+  \caption{First DQN sweep with the MLP (score: mean over seeds of the last six greedy evaluations; individual
+  seeds in parentheses; reference return: random $-2.94$, rule-based $+2.71$ in Pong; $-1.09$ and
   $+18.3$ in Snake).}
   \label{tab:tuning}
   \input{supp/tab_ajuste.tex}
 \end{table}
 
 \section{Evaluation and statistics}\label{supp:stats}
-Each agent is trained with \RES{10} seeds per game; a seed fixes the game, the initialization and the replay
-sampling. Every \RES{25\,000} steps in Pong (5000 in Snake) the greedy policy ($\varepsilon=0$) plays 5 episodes with seeds not used for
-training. Learning curves store, per episode, return, length, $\varepsilon$, loss and wall time
-(\texttt{data/experimentos/<game>/<agent>/seed\_<n>.csv}, settings in a JSON file next to each). We report means
+Each agent is trained with \RES{10} seeds per game; a seed fixes the games, the initialization and the action
+sampling. Every \RES{25\,000} decisions the greedy policy (most likely command) plays 5 episodes with seeds not used for
+training. Learning curves store, per episode, return, length, policy entropy, critic loss and wall time
+(\texttt{data/ppo/<game>/<agent>/seed\_<n>.csv}, settings in a JSON file next to each). We report means
 with 95\% bootstrap confidence intervals and steps to reach a threshold (\RES{Pong: $+1$; Snake: 10 food}), and
 compare each quantum model with the parameter-matched MLP with a Mann--Whitney test.
 
 \section{Pong test protocol and success levels}\label{supp:protocol}
-Training uses short 3-point matches. The final greedy policy of each seed is then tested on 30 matches to
+Training uses short 3-point matches. In training and testing every player, including the reference players,
+chooses a command every 4 frames. The final greedy policy of each seed is then tested on 30 matches to
 21 points (seeds not used for training, safety cap of $200\,000$ steps, fraction of capped matches reported).
 The score is the point difference, from $-21$ to $+21$, which excludes the $+0.1$ reward per return and is the
 scale of the returns reported for Pong in~\cite{freinberger2024atari,wang2026entanglement}. Table~\ref{tab:protocol}
@@ -475,7 +486,8 @@ using the 95\% bootstrap confidence interval of the point difference across seed
   \item solved: level 3 and mean of at least $+18$, near the final rewards of about $20$ reported for Atari Pong
         in~\cite{freinberger2024atari}.
 \end{enumerate}
-These levels were fixed before any run under this protocol.
+These levels were fixed before any run under this protocol and were kept when frame skip was adopted
+(Sec.~\ref{supp:changes}).
 
 \begin{table}[h]
   \centering

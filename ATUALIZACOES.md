@@ -3,6 +3,12 @@
 O que mudou em cada commit, em linguagem simples, para quem acompanha o projeto.
 Mais recente em cima. Formato e regras: skill `registrar-atualizacao` (o agente `escriba` mantém este arquivo).
 
+## 2026-11-30 (10ª rodada): PPO e frame skip
+
+| Commit | O que mudou | Arquivos principais |
+|---|---|---|
+| (este commit) | Treino passa de DQN para **PPO**; o Pong passa a decidir **a cada 4 quadros** (resultados anteriores não são comparáveis). Ablação do MLP: rede maior e RMSProp não ajudam; frame skip leva o DQN a +16,9. Com PPO (5 sementes): MLP +7,5, CV Kerr −7,2, CV gaussiano −13,2, MLP pequeno −19,2, VQC −19,7. Artigo atualizado (siglas, fluxo, suplemento). | `src/rl/ppo.py`, `games/pong/env.py`, `src/experimentos.py`, `run/`, `paper/` |
+
 ## 2026-11-30 (9ª rodada): agentes quânticos com DQN (registro de resultado negativo)
 
 | Commit | O que mudou | Arquivos principais |

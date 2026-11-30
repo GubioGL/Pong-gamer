@@ -14,6 +14,7 @@ MATCH_POINTS = 21
 # Safety cap only: the fraction of matches that reach it is reported as `truncated`.
 MATCH_MAX_STEPS = 200_000
 EVAL_MATCHES = 30
+FRAME_SKIP = 4  # the agent decides every 4 frames; the rule-based and random players too
 EVAL_SEED = 30_000
 # Best mean final return in Wang et al. 2026 (arXiv:2603.10289, Table 1): 15.0, 4096-weight MLP.
 LITERATURE_LEVEL = 15.0
@@ -22,7 +23,7 @@ SOLVED_LEVEL = 18.0
 
 
 def match_env(seed):
-    return PongEnv(seed=seed, points_to_win=MATCH_POINTS, max_steps=MATCH_MAX_STEPS)
+    return PongEnv(seed=seed, points_to_win=MATCH_POINTS, max_steps=MATCH_MAX_STEPS, frame_skip=FRAME_SKIP)
 
 
 def match_stats(policy, env_factory=match_env, episodes=EVAL_MATCHES, seed=EVAL_SEED):

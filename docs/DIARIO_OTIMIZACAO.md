@@ -89,3 +89,36 @@ Propostas (**não aplicadas**; mudam o protocolo e teriam de valer para todos os
 | cv | não relançado (sem busca) | |
 
 Nível aleatório, como na rodada 1. Otimização encerrada sem resultado bom para os quânticos.
+
+## 30/11/2026: normalização das entradas e comparação com artigos
+- A observação do Pong já está em [−1, 1] (100 mil quadros: desvios 0,56 x, 0,57 y, 0,70 vx, 0,31 vy, 0,54 raquete, 0,23 adversário).
+- Freinberger et al. 2024 (Atari): *frame skip* 4, 4 quadros empilhados, Adam 2,5e-4, 1 milhão de passos no Pong. Skolik et al. 2022: x' = arctan(x·w), com w treinável.
+
+## 30/11/2026: ablação do MLP com DQN (sementes 1 a 5, 500 mil decisões; `run/ablacao_mlp.py`)
+| mudança sobre `tuned` | saldo | IC 95% |
+|---|---|---|
+| nenhuma (base) | +1,4 | [−11,5; +13,9] |
+| rede 2×128 | −6,8 | [−14,5; +4,5] |
+| rede 2×256 | −1,3 | [−10,5; +8,4] |
+| RMSProp | −19,6 | [−20,8; −18,0] |
+| Adam com lr caindo a 10% | +12,0 | [+5,4; +17,1] |
+| *frame skip* 4 | **+16,9** | [+16,3; +17,5] |
+
+- Aumentar a rede e trocar para RMSProp não ajudou. *Frame skip* 4 usa 4× mais quadros de jogo com o mesmo número de decisões.
+- Combinar *frame skip* e queda do lr não foi testado.
+
+## 30/11/2026: troca do DQN por PPO
+- `src/rl/ppo.py`: política = o modelo do agente; crítico MLP 2×64 igual para todos; 8 jogos paralelos, rollout 128, 4 épocas, lote 256, γ 0,99, λ 0,95, clip 0,2, entropia 0,01, lr 3e-4 (w,b: 1e-2), crítico 1e-3, lr caindo a zero. Valores usuais, **não ajustados**.
+- *Frame skip* 4 adotado no treino, teste e referências, **depois** de ver resultados; os limites dos níveis não mudaram. Referência por regra passa a +6,0 (antes +10,1). Dados anteriores em `data/` são com *frame skip* 1 (ablação `frameskip4` é a exceção) e não são comparáveis.
+
+| agente (5 sementes, `data/ppo_500k/`) | saldo médio | IC 95% | vitórias | saldos por semente |
+|---|---|---|---|---|
+| mlp | +7,5 | [−6,8; +15,0] | 80% | +14,1 +14,3 +14,7 +15,4 −21,0 |
+| cv (Kerr) | −7,2 | [−17,6; +3,2] | 33% | −21,0 −21,0 −1,6 −3,8 +11,5 |
+| cv_gauss | −13,2 | [−20,2; −1,7] | 19% | −20,4 −21,0 −15,8 −18,0 +9,5 |
+| mlp_igual | −19,2 | [−20,5; −17,9] | 0% | −20,9 −18,4 −21,0 −18,4 −17,1 |
+| vqc | −19,7 | [−21,0; −17,1] | 0% | −21,0 −21,0 −21,0 −21,0 −14,6 |
+
+- Primeira vez que agentes quânticos aprendem (ao menos 1 semente em cada). Os IC se sobrepõem: nenhuma ordenação entre quânticos e clássicos é sustentada.
+- Tempo por execução: MLP ~20 s, vqc ~3 min, cv_gauss 6 a 11 min, cv ~12 min (CPU, 8 em paralelo).
+- A entropia da política ainda era alta no fim (0,6 a 1,0; máximo 1,10): hipótese de treino curto, não testada.

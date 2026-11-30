@@ -64,6 +64,7 @@ Como adicionar uma fonte: use a skill `adicionar-referencia` (`.claude/skills/ad
 |---|---|---|---|---|
 | ⭐⭐⭐ | `mnih2015dqn` | V. Mnih et al. *Human-level control through deep reinforcement learning*. Nature 518, 529–533 (2015). doi:10.1038/nature14236 | DQN (replay + target network) em Atari, incluindo Pong. Algoritmo base para os dois agentes. | ◐ |
 | ⭐⭐ | `mnih2013atari` | V. Mnih et al. *Playing Atari with Deep Reinforcement Learning*. arXiv:1312.5602 (2013). | Versão original do DQN. | ◐ |
+| ⭐⭐⭐ | `schulman2017ppo` | J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov. *Proximal Policy Optimization Algorithms*. arXiv:1707.06347 (2017). | Algoritmo de treino (PPO) usado por todos os agentes desde 30/11/2026. | ✔ |
 | ⭐⭐⭐ | `wei2018snake` | Z. Wei, D. Wang, M. Zhang, A.-H. Tan, C. Miao, Y. Zhou. *Autonomous Agents in Snake Game via Deep Reinforcement Learning*. IEEE ICA 2018, pp. 20–25. [código](https://github.com/weizhepei/DRL-SnakeGame) | Baseline clássico de Snake (CNN + Q-learning, grade 12×12). | ✔ |
 | ⭐ | `towers2024gymnasium` | M. Towers et al. *Gymnasium: A Standard Interface for Reinforcement Learning Environments*. arXiv:2407.17032 (2024). | Nossa interface `reset()/step()` segue o padrão Gymnasium. | ◐ |
 

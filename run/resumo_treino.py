@@ -66,7 +66,7 @@ def report_matches(root):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("pasta", nargs="?", default=str(DATA / "experimentos"))
+    ap.add_argument("pasta", nargs="?", default=str(DATA / "ppo"))
     ap.add_argument("--jogo")
     ap.add_argument("--agente")
     args = ap.parse_args()
@@ -113,7 +113,7 @@ def main():
                 evs.append(round(float(v), 1))
         ev_txt = " ".join(f"{v:g}" for v in evs) if evs else "-"
         print(f"{agent:10s} {f.stem[5:]:>4s} {len(ret):5d} {mean(ret[:k]):9.2f} {mean(ret[-k:]):9.2f} {max(ret):7.2f} "
-              f"{float(rows[-1]['epsilon']):6.2f} {(loss[0] if loss else float('nan')):8.4f} "
+              f"{float(rows[-1].get('epsilon') or 'nan'):6.2f} {(loss[0] if loss else float('nan')):8.4f} "
               f"{(loss[-1] if loss else float('nan')):8.4f} {total_steps / max(wall, 1e-9):8.0f} "
               f"{meta.get('parameters', '?'):>7}  {ev_txt}")
     report_matches(root)

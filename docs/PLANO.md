@@ -54,7 +54,8 @@ Retorno por episódio (média ± desvio entre sementes) · episódios/passos at�
 
 ## Protocolo de avaliação do Pong (fixado em 29/11/2026)
 
-- Treino: 500 mil passos, partidas de 3 pontos. Teste final: 30 partidas de 21 pontos, métrica = saldo de pontos (−21 a +21), 10 sementes, IC 95% bootstrap.
-- Referências: aleatório e jogador por regra (`data/referencia/pong_21.csv`). Níveis (`src/avaliacao.py`): 0 não aprende · 1 acima do aleatório · 2 saldo > 0 · 3 acima da regra · 4 média ≥ +15 (Wang 2026) · 5 média ≥ +18 (faixa do Atari, Freinberger 2024).
+- **Desde 30/11:** treino com PPO (`src/rl/ppo.py`) e *frame skip* 4 (uma decisão a cada 4 quadros), no treino, no teste e nas referências.
+- Treino: 500 mil decisões, partidas de 3 pontos. Teste final: 30 partidas de 21 pontos, métrica = saldo de pontos (−21 a +21), 10 sementes, IC 95% bootstrap.
+- Referências: aleatório e jogador por regra (`data/referencia/pong_21.csv`; com *frame skip* 4: −20,8 e +6,0). Níveis (`src/avaliacao.py`): 0 não aprende · 1 acima do aleatório · 2 saldo > 0 · 3 acima da regra · 4 média ≥ +15 (Wang 2026) · 5 média ≥ +18 (faixa do Atari, Freinberger 2024).
 - Só a escala é comparável com a literatura (jogo, adversário e algoritmo diferem). Não mudar os limites depois de ver resultados.
 - Histórico de mudanças e tentativas de otimização: `docs/DIARIO_OTIMIZACAO.md`.

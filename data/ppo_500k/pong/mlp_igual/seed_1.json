@@ -1,0 +1,31 @@
+{
+  "seed": 1,
+  "parameters": 93,
+  "model": "MLPQNet",
+  "model_config": {
+    "kind": "mlp",
+    "n_obs": 6,
+    "n_actions": 3,
+    "hidden": [
+      9
+    ]
+  },
+  "ppo": {
+    "total_steps": 500000,
+    "n_envs": 8,
+    "rollout": 128,
+    "epochs": 4,
+    "minibatch": 256,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "clip": 0.2,
+    "entropy_coef": 0.01,
+    "lr": 0.0003,
+    "lr_out": 0.01,
+    "critic_lr": 0.001,
+    "grad_clip": 0.5,
+    "anneal": true,
+    "eval_every": 25000,
+    "eval_episodes": 5
+  }
+}

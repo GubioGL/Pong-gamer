@@ -1,0 +1,32 @@
+{
+  "seed": 2,
+  "parameters": 90,
+  "model": "QubitQNet",
+  "model_config": {
+    "kind": "vqc",
+    "n_qubits": 6,
+    "n_actions": 3,
+    "layers": 4,
+    "entangle": true,
+    "device": "default.qubit",
+    "diff_method": "backprop"
+  },
+  "ppo": {
+    "total_steps": 500000,
+    "n_envs": 8,
+    "rollout": 128,
+    "epochs": 4,
+    "minibatch": 256,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "clip": 0.2,
+    "entropy_coef": 0.01,
+    "lr": 0.0003,
+    "lr_out": 0.01,
+    "critic_lr": 0.001,
+    "grad_clip": 0.5,
+    "anneal": true,
+    "eval_every": 25000,
+    "eval_episodes": 5
+  }
+}

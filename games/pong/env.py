@@ -48,6 +48,7 @@ class PongConfig:
     points_to_win: int = 7
     max_steps: int = 30_000
     hit_reward: float = 0.1
+    frame_skip: int = 1             # frames per step(): the action is repeated (Atari uses 4)
 
 
 class PongEnv:
@@ -79,6 +80,16 @@ class PongEnv:
         return self.observation()
 
     def step(self, action: int):
+        """Repeat `action` for cfg.frame_skip frames (or until the match ends), summing rewards."""
+        total = 0.0
+        for _ in range(self.cfg.frame_skip):
+            obs, reward, done, info = self._frame(action)
+            total += reward
+            if done:
+                break
+        return obs, total, done, info
+
+    def _frame(self, action: int):
         if self.done:
             raise RuntimeError("episode finished: call reset()")
         if action not in (0, 1, 2):

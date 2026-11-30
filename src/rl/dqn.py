@@ -44,6 +44,7 @@ class DQNConfig:
     eps_decay_steps: int = 20_000    # linear decay
     double_dqn: bool = True
     grad_clip: float = 10.0
+    optimizer: str = "adam"          # adam | rmsprop | adam_decay (learning rates fall linearly to 10%)
     eval_every: int = 0              # environment steps between greedy evaluations (0 = off)
     eval_episodes: int = 5
 
@@ -83,9 +84,14 @@ def epsilon_at(step, cfg: DQNConfig):
 def make_optimizer(model, params, cfg: DQNConfig):
     lr_out = cfg.lr if cfg.lr_out is None else cfg.lr_out
     labels = model.labels(params) if hasattr(model, "labels") else jax.tree_util.tree_map(lambda _: "base", params)
+    def build(lr):
+        if cfg.optimizer == "adam_decay":
+            return optax.adam(optax.linear_schedule(lr, 0.1 * lr, cfg.total_steps - cfg.warmup))
+        return {"adam": optax.adam, "rmsprop": optax.rmsprop}[cfg.optimizer](lr)
+
     return optax.chain(
         optax.clip_by_global_norm(cfg.grad_clip),
-        optax.multi_transform({"base": optax.adam(cfg.lr), "out": optax.adam(lr_out)}, labels),
+        optax.multi_transform({"base": build(cfg.lr), "out": build(lr_out)}, labels),
     )
 
 
@@ -191,5 +197,6 @@ def write_history(history, path, cfg, model, params, seed):
             w.writeheader()
             w.writerows(history)
     meta = {"seed": seed, "parameters": count_parameters(params), "model": type(model).__name__,
-            "model_config": getattr(model, "config", {}), "dqn": asdict(cfg)}
+            "model_config": getattr(model, "config", {}),
+            "dqn" if isinstance(cfg, DQNConfig) else "ppo": asdict(cfg)}
     path.with_suffix(".json").write_text(json.dumps(meta, indent=2))

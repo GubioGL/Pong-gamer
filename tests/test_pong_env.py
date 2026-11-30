@@ -95,3 +95,19 @@ def test_headless_window_runs():
     os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
     from games.pong.play import main
     main(["--frames", "60", "--agente", "seguidor", "--seed", "0"])
+
+
+def test_frame_skip_repeats_the_action_and_sums_rewards():
+    one, four = PongEnv(seed=3), PongEnv(seed=3, frame_skip=4)
+    total_one = total_four = 0.0
+    for _ in range(300):
+        obs_four, r, done, _ = four.step(PongEnv.UP)
+        total_four += r
+        for _ in range(4):
+            if not one.done:
+                obs_one, r1, _, _ = one.step(PongEnv.UP)
+                total_one += r1
+        assert obs_four == obs_one
+        if done:
+            break
+    assert total_four == pytest.approx(total_one) and four.steps == one.steps

@@ -1,0 +1,34 @@
+{
+  "seed": 1,
+  "parameters": 144,
+  "model": "CVFockQNet",
+  "model_config": {
+    "kind": "cv_fock",
+    "n_modes": 3,
+    "n_actions": 3,
+    "layers": 4,
+    "cutoff": 6,
+    "input_scale": 0.5,
+    "simulator": "cvjax (Fock basis)",
+    "gates": "CVNeuralNetLayers: interferometer, squeezing, interferometer, displacement, Kerr",
+    "readout": "homodyne <x> per mode"
+  },
+  "ppo": {
+    "total_steps": 500000,
+    "n_envs": 8,
+    "rollout": 128,
+    "epochs": 4,
+    "minibatch": 256,
+    "gamma": 0.99,
+    "lam": 0.95,
+    "clip": 0.2,
+    "entropy_coef": 0.01,
+    "lr": 0.0003,
+    "lr_out": 0.01,
+    "critic_lr": 0.001,
+    "grad_clip": 0.5,
+    "anneal": true,
+    "eval_every": 25000,
+    "eval_episodes": 5
+  }
+}
