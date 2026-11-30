@@ -32,6 +32,7 @@ from dataclasses import replace
 
 import jax
 
+from avaliacao import EVAL_MATCHES, MATCH_MAX_STEPS, match_stats
 from experimentos import AGENTS, CUTOFF, GAMES, LAYERS, make_agent
 from games.pong.env import follow_ball_policy
 from games.snake.env import greedy_policy
@@ -149,16 +150,17 @@ def table_models():
 def table_dqn():
     c = GAMES["pong"]["dqn"]
     c_snake = GAMES["snake"]["dqn"]
-    assert replace(c, lr=c_snake.lr) == c_snake, "the games differ in more than the learning rate: update the table"
+    differ = ("lr", "total_steps", "eps_decay_steps", "eval_every")      # shown as Pong / Snake
+    assert replace(c, **{k: getattr(c_snake, k) for k in differ}) == c_snake, "new difference between games: update the table"
     rows = [("algorithm", "Double DQN, Huber loss, Adam" if c.double_dqn else "DQN, Huber loss, Adam"),
-            ("environment steps per run", sci(c.total_steps)), ("discount $\\gamma$", c.gamma),
+            ("environment steps per run (Pong / Snake)", _pair(sci(c.total_steps), sci(c_snake.total_steps))), ("discount $\\gamma$", c.gamma),
             ("learning rate (circuit / MLP)", f"{sci(c.lr)} (Pong), {sci(c_snake.lr)} (Snake)"), ("learning rate of $w,b$ (quantum output)", sci(c.lr_out)),
             ("mini-batch", c.batch_size), ("replay buffer", sci(c.buffer_size)),
             ("warm-up (random actions)", f"{c.warmup} steps"), ("gradient step", f"every {c.train_every} environment step(s)"),
             ("target network update", f"every {c.target_update} gradient steps"),
-            ("$\\varepsilon$-greedy", f"{c.eps_start} $\\to$ {c.eps_end}, linear over {sci(c.eps_decay_steps)} steps"),
+            ("$\\varepsilon$-greedy", f"{c.eps_start} $\\to$ {c.eps_end}, linear over {_pair(sci(c.eps_decay_steps), sci(c_snake.eps_decay_steps))} steps"),
             ("gradient clipping", f"global norm {c.grad_clip}"),
-            ("greedy evaluation", f"every {sci(c.eval_every)} steps, {c.eval_episodes} fresh episodes (seeds $10\\,000+$)"),
+            ("greedy evaluation", f"every {_pair(sci(c.eval_every), sci(c_snake.eval_every))} steps, {c.eval_episodes} fresh episodes (seeds $10\\,000+$)"),
             ("quantum layers $L$", LAYERS), ("Fock cutoff (CV QNN)", f"{CUTOFF} per mode")]
     body = "\\begin{tabular}{ll}\n\\toprule\n" + "".join(f"{a} & {b} \\\\\n" for a, b in rows) + "\\bottomrule\n\\end{tabular}"
     write("tab_dqn.tex", body)
@@ -194,6 +196,23 @@ def reference_scores(n=30):
                       f"{r['mean_score']:.1f} \\\\\n" for r in rows) + "\\bottomrule\n\\end{tabular}")
     write("tab_referencia.tex", body)
     return rows
+
+
+# ------------------------------------------------------------------ 21-point protocol
+def table_protocol():
+    rng = random.Random(0)
+    rows = [{"policy": name, "matches": EVAL_MATCHES, **match_stats(pol)}
+            for name, pol in [("rule-based", follow_ball_policy), ("random", lambda o: rng.randrange(3))]]
+    assert all(r["truncated"] == 0 for r in rows), f"matches hit the {MATCH_MAX_STEPS}-step cap"
+    out = DATA / "referencia" / "pong_21.csv"
+    with out.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    body = ("\\begin{tabular}{lrr}\n\\toprule\nplayer (our game) & point difference & matches won \\\\\n\\midrule\n"
+            + "".join(f"{r['policy']} & ${r['point_diff']:+.1f}$ & {100 * r['win_rate']:.0f}\\% \\\\\n" for r in rows)
+            + "\\bottomrule\n\\end{tabular}")
+    write("tab_protocolo.tex", body)
 
 
 # ------------------------------------------------------------------ tuning sweep

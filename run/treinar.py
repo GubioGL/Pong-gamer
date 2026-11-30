@@ -23,8 +23,13 @@ _os.chdir(_ROOT)
 
 import argparse
 import dataclasses
+import json
 import time
 
+import jax
+import jax.numpy as jnp
+
+from avaliacao import match_stats
 from experimentos import AGENTS, GAMES, make_agent
 from paths import DATA
 from rl.dqn import train
@@ -59,11 +64,17 @@ def main():
         for seed in args.sementes:
             t = time.perf_counter()
             path = out / args.jogo / agent / f"seed_{seed}.csv"
-            _, hist = train(g["env"], make_agent(agent, args.jogo), cfg, seed=seed, log_path=path)
+            model = make_agent(agent, args.jogo)
+            params, hist = train(g["env"], model, cfg, seed=seed, log_path=path)
             last = hist[-10:]
             mean = sum(h["return"] for h in last) / max(1, len(last))
             print(f"{args.jogo:5s} {agent:9s} seed {seed}: {len(hist)} episodes, "
                   f"mean return (last 10) {mean:.2f}, {time.perf_counter() - t:.0f}s -> {path}")
+            if args.jogo == "pong":                          # final test on 21-point matches
+                act = jax.jit(lambda p, o: jnp.argmax(model.apply(p, o)))
+                stats = match_stats(lambda o: int(act(params, jnp.asarray(o, jnp.float32))))
+                path.with_name(f"match21_seed_{seed}.json").write_text(json.dumps(stats))
+                print(f"      21-point test: {stats}")
 
 
 if __name__ == "__main__":

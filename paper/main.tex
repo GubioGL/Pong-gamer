@@ -211,7 +211,9 @@ One training run is one agent, one game and one random seed, and repeats four st
 \end{enumerate}
 At regular intervals the agent plays fresh games without exploration, and this score measures what it has
 learned. Each agent is trained with several seeds, and we compare agents by the mean score and its
-confidence interval. Hyperparameters, the exact update rule and the statistical protocol are in
+confidence interval. After training, each Pong agent plays full 21-point matches, and its mean point
+difference is judged against success levels fixed beforehand, anchored on a random player, a rule-based
+player and published Pong results (Supplementary Sec.~\ref{supp:protocol}). Hyperparameters, the exact update rule and the statistical protocol are in
 Supplementary Secs.~\ref{supp:dqn} and~\ref{supp:stats}.
 
 % =====================================================================================
@@ -428,7 +430,7 @@ rate, following~\cite{skolik2022gym}. \TODO{Decide whether the MLPs' last layer 
 \end{table}
 
 \paragraph{Choice of the learning rate.} The shared settings were checked with the classical MLP, which is the
-cheapest to train, using 3 seeds and the full budget of $10^5$ steps (Table~\ref{tab:tuning}; score = mean of the
+cheapest to train, using 3 seeds and $10^5$ steps (Table~\ref{tab:tuning}; score = mean of the
 last six greedy evaluations of each seed, data in \texttt{data/ajuste/}). In Pong the default learning rate
 ($10^{-3}$) gave unstable play, with the greedy score swinging between $-3$ and $+3$ during training, and
 $3\times10^{-4}$ gave a clearly better and steadier result; a slower target network (update every 2000 steps)
@@ -449,11 +451,46 @@ classical baseline and may favor it; the learning rates of the quantum models we
 
 \section{Evaluation and statistics}\label{supp:stats}
 Each agent is trained with \RES{10} seeds per game; a seed fixes the game, the initialization and the replay
-sampling. Every \RES{5000} steps the greedy policy ($\varepsilon=0$) plays 5 episodes with seeds not used for
+sampling. Every \RES{25\,000} steps in Pong (5000 in Snake) the greedy policy ($\varepsilon=0$) plays 5 episodes with seeds not used for
 training. Learning curves store, per episode, return, length, $\varepsilon$, loss and wall time
 (\texttt{data/experimentos/<game>/<agent>/seed\_<n>.csv}, settings in a JSON file next to each). We report means
 with 95\% bootstrap confidence intervals and steps to reach a threshold (\RES{Pong: $+1$; Snake: 10 food}), and
 compare each quantum model with the parameter-matched MLP with a Mann--Whitney test.
+
+\section{Pong test protocol and success levels}\label{supp:protocol}
+Training uses short 3-point matches. The final greedy policy of each seed is then tested on 30 matches to
+21 points (seeds not used for training, safety cap of $200\,000$ steps, fraction of capped matches reported).
+The score is the point difference, from $-21$ to $+21$, which excludes the $+0.1$ reward per return and is the
+scale of the returns reported for Pong in~\cite{freinberger2024atari,wang2026entanglement}. Table~\ref{tab:protocol}
+gives the two reference players. An agent is described by the highest level it reaches with at least 5 seeds,
+using the 95\% bootstrap confidence interval of the point difference across seeds:
+\begin{enumerate}
+  \setcounter{enumi}{-1}
+  \item not shown to learn: lower limit not above the random player;
+  \item learns: lower limit above the random player;
+  \item wins on average: lower limit above $0$;
+  \item beats the rule-based player: lower limit above its point difference;
+  \item literature level: level 3 and mean of at least $+15$, the best mean final return in~\cite{wang2026entanglement}
+        (a 4096-weight MLP);
+  \item solved: level 3 and mean of at least $+18$, near the final rewards of about $20$ reported for Atari Pong
+        in~\cite{freinberger2024atari}.
+\end{enumerate}
+These levels were fixed before any run under this protocol.
+
+\begin{table}[h]
+  \centering
+  \caption{Reference players on 30 matches to 21 points.}
+  \label{tab:protocol}
+  \input{supp/tab_protocolo.tex}
+\end{table}
+
+\paragraph{Limits of the comparison.} Only the score scale is shared. Our game has its own physics, opponent
+and 6-number observation. Ref.~\cite{freinberger2024atari} learns Atari Pong from pixels (4 of 5 hybrid runs
+successful, solved after $4$--$6\times10^5$ steps, against about $8\times10^5$ for its classical reference).
+Ref.~\cite{wang2026entanglement}, a preprint, uses another 8-number Pong, a different algorithm (PPO) and
+final training returns over 10 runs: its quantum--classical agents with 48--336 backbone parameters average
+between $-21$ and $-1.0$, and its classical backbones between $-8.7$ and $+15.0$. The $+15$ and $+18$ levels
+are therefore external yardsticks, and reaching them does not show that our agents are better than those.
 
 \section{Measured cost}\label{supp:cost}
 Table~\ref{tab:cost} gives the values of Fig.~\ref{fig:cost}: time per training step (mini-batch of 32, steady

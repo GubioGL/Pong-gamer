@@ -28,6 +28,7 @@ import csv
 import json
 import statistics as st
 
+from avaliacao import verdict
 from paths import DATA
 
 
@@ -45,6 +46,22 @@ def reference():
     if not p.exists():
         return {}
     return {(r["game"], r["policy"]): float(r["mean_return"]) for r in load(p)}
+
+
+def report_matches(root):
+    """21-point test (match21_seed_*.json) of each Pong agent against the fixed success levels."""
+    p = DATA / "referencia" / "pong_21.csv"
+    folders = sorted({f.parent for f in root.glob("pong/*/match21_seed_*.json")})
+    if not folders or not p.exists():
+        return
+    ref = {r["policy"]: float(r["point_diff"]) for r in load(p)}
+    print(f"\n== pong, 21-point matches (point difference): random {ref['random']:.1f}  rule-based {ref['rule-based']:.1f}")
+    for d in folders:
+        runs = [json.loads(f.read_text()) for f in sorted(d.glob("match21_seed_*.json"))]
+        v = verdict([r["point_diff"] for r in runs], ref["random"], ref["rule-based"])
+        print(f"{d.name:10s} {len(runs):2d} seeds  diff {v['mean']:6.2f} [{v['ci_low']:.2f}, {v['ci_high']:.2f}]  "
+              f"win {mean([r['win_rate'] for r in runs]):.0%}  truncated {mean([r['truncated'] for r in runs]):.0%}  "
+              f"level {v['level']}")
 
 
 def main():
@@ -99,6 +116,7 @@ def main():
               f"{float(rows[-1]['epsilon']):6.2f} {(loss[0] if loss else float('nan')):8.4f} "
               f"{(loss[-1] if loss else float('nan')):8.4f} {total_steps / max(wall, 1e-9):8.0f} "
               f"{meta.get('parameters', '?'):>7}  {ev_txt}")
+    report_matches(root)
     print("\nhow to read: last20% well above first20% (and above 'random') = it is learning; "
           "loss growing a lot = unstable; eps_f > 0.05 means the run ended before epsilon finished decaying.")
 

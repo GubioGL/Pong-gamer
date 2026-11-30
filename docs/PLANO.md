@@ -51,3 +51,10 @@ Retorno por episódio (média ± desvio entre sementes) · episódios/passos at�
 - ✅ Biblioteca: **PennyLane**, com sistemas **discretos (qubits)** e **contínuos (modos ópticos)** (decisão do dono, 2026-11-27). Backend numérico **JAX** em vez de PyTorch: o servidor do PyTorch para CPU estava bloqueado no ambiente de desenvolvimento, e o JAX roda em CPU (Windows, Linux, Mac) a partir do PyPI, com `jit`/`vmap` rápidos no PennyLane.
 - ✅ Algoritmo: **DQN** (decisão do dono).
 - ⬜ Conectar `paper/` ao Overleaf (passos no README do paper-template: variável `OVERLEAF_PROJECT` e segredo `OVERLEAF_TOKEN`).
+
+## Protocolo de avaliação do Pong (fixado em 29/11/2026)
+
+- Treino: 500 mil passos, partidas de 3 pontos. Teste final: 30 partidas de 21 pontos, métrica = saldo de pontos (−21 a +21), 10 sementes, IC 95% bootstrap.
+- Referências: aleatório e jogador por regra (`data/referencia/pong_21.csv`). Níveis (`src/avaliacao.py`): 0 não aprende · 1 acima do aleatório · 2 saldo > 0 · 3 acima da regra · 4 média ≥ +15 (Wang 2026) · 5 média ≥ +18 (faixa do Atari, Freinberger 2024).
+- Só a escala é comparável com a literatura (jogo, adversário e algoritmo diferem). Não mudar os limites depois de ver resultados.
+- Histórico de mudanças e tentativas de otimização: `docs/DIARIO_OTIMIZACAO.md`.

@@ -3,6 +3,7 @@ numpy
 matplotlib
 pygame          # games/ (human play and rendering)
 pytest          # tests/
+tqdm            # progress bar and time estimate (run/ajuste_rapido.py)
 # Agents (DQN, qubit VQC, continuous-variable QNN)
 pennylane==0.45.1
 jax==0.7.1      # PennyLane 0.45.1 does not work with jax >= 0.8 (jax.core.is_concrete removed)

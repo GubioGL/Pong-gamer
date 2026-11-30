@@ -3,6 +3,12 @@
 O que mudou em cada commit, em linguagem simples, para quem acompanha o projeto.
 Mais recente em cima. Formato e regras: skill `registrar-atualizacao` (o agente `escriba` mantém este arquivo).
 
+## 2026-11-29 (8ª rodada): protocolo comparável à literatura e MLP
+
+| Commit | O que mudou | Arquivos principais |
+|---|---|---|
+| (este commit) | **Teste final do Pong em partidas de 21 pontos** (saldo −21 a +21), com níveis de sucesso fixados antes dos treinos; treino do Pong passa a 500 mil passos (**resultados antigos de 100 mil passos não são comparáveis**). **MLP, 10 sementes:** padrão −9,7 e ajustado −0,9 de saldo (regra: +10,1; literatura: +15). Aprende acima do aleatório, mas é instável entre sementes. Inclui a busca de hiperparâmetros de 10 e 50 mil passos e o diário de otimização. | `src/avaliacao.py`, `src/experimentos.py`, `run/`, `data/`, `paper/main.tex`, `docs/DIARIO_OTIMIZACAO.md` |
+
 ## 2026-11-27 (7ª rodada): MLP validado e ajuste do otimizador
 
 | Commit | O que mudou | Arquivos principais |

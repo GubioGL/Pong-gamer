@@ -1,0 +1,13 @@
+agent,config,seed,test,scored,conceded,win_rate
+mlp,default,1,-1.958,0.44,2.96,0.02
+mlp,default,2,-1.508,0.74,2.92,0.04
+mlp,default,3,-0.232,1.36,2.52,0.16
+mlp,default,4,0.44,1.6,2.1,0.32
+mlp,default,5,-0.474,1.14,2.48,0.18
+mlp,tuned,1,-0.996,0.76,2.78,0.02
+mlp,tuned,2,-0.606,1.06,2.58,0.14
+mlp,tuned,3,2.832,2.5,0.86,0.58
+mlp,tuned,4,0.914,2.02,2.02,0.44
+mlp,tuned,5,-2.224,0.36,3.0,0.0
+random,reference,,-2.91,0.02,3.0,0.0
+rule-based,reference,,2.55,1.0,0.48,0.02
